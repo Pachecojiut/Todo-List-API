@@ -30,16 +30,19 @@ def limpar_banco():
         connection.close()
 
 @pytest.fixture
-def auth_headers(client):
-    resposta = client.post('/register', json={
-        'name': 'Ellen Ferreira',
-        'email': 'ellen@ferreira.com',
-        'password': 'ferreira123'
-    })
+def auth_headers(user_factory):
+    return user_factory('ellen@ferreira.com', 'Ellen Ferreira')
 
-    assert resposta.status_code == 201, (
-        f"Erro ao cadastrar usuário: {resposta.json()}")
-
-    token = resposta.json()['token']
-
-    return {'Authorization': f'Bearer {token}'}
+#?a fixture user_factory cria uma função reutilizável; essa função cadastra usuários e devolve seus cabeçalhos de autenticação.
+@pytest.fixture
+def user_factory(client):
+    def criar_usuario(email, name='Usuario Teste', password='senha123'):
+        resposta = client.post('/register', json={
+            'name': name,
+            'email': email,
+            'password': password
+        })
+        assert resposta.status_code == 201, (f'Erro ao cadastrar usuário: {resposta.json()}')
+        token = resposta.json()['token']
+        return{'Authorization': f'Bearer {token}'}
+    return criar_usuario
