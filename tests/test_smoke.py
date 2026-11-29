@@ -1,9 +1,4 @@
-from fastapi.testclient import TestClient
-from app.main import app
-
-client = TestClient (app)
-
-def test_docs_abre():
+def test_docs_abre(client):
     resposta = client.get('/docs')
     assert resposta.status_code == 200
 

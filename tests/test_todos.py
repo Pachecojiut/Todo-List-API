@@ -1,3 +1,5 @@
+import pytest
+
 def test_criar_tarefa_retorna_201_e_aparece_na_listagem(client, auth_headers):
     dados_enviados = {
         'title': 'Estudar',
@@ -19,3 +21,21 @@ def test_criar_tarefa_retorna_201_e_aparece_na_listagem(client, auth_headers):
     assert listagem['total'] == 1
     assert len(listagem['data']) == 1
     assert listagem['data'][0] == criada
+
+#* Teste de criar tarefa sem token
+
+def test_criar_tarefa_sem_token(client):
+    resposta = client.post('/todos', json={
+        'title': 'Estudar Python'
+    })
+    assert resposta.status_code == 401
+
+@pytest.mark.parametrize('metodo, rota', [
+    ('GET', '/todos'),
+    ('POST', '/todos'),
+    ('PUT', '/todos/1'),
+    ('DELETE', '/todos/1')
+])
+def test_rotas_protegidas_sem_token(client, metodo, rota):
+    resposta = client.request(metodo, rota)
+    assert resposta.status_code == 401
