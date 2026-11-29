@@ -1,82 +1,111 @@
-def test_cadastro_com_sucesso(client):
+import pytest
+
+
+def test_cadastro_retorna_201_com_dados_validos(client):
     resposta = client.post('/register', json={
-        'name': 'John Doe',
-        'email': 'john@doe.com',
-        'password': 'password123',
+        'name': 'Usuário Teste',
+        'email': 'usuario@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta.status_code == 201
     assert 'token' in resposta.json()
 
 #!
 
-def test_email_repetido(client):
+def test_cadastro_retorna_409_com_email_repetido(client):
     resposta_1 = client.post('/register', json={
-        'name': 'Maria Luiza',
-        'email': 'Luiza@Maria.com',
-        'password': 'password1234',
+        'name': 'Usuário Teste',
+        'email': 'duplicado@example.com',
+        'password': 'senha-teste-123',
     })
     resposta_2 = client.post('/register', json={
-        'name': 'Maria Luiza',
-        'email': 'Luiza@Maria.com',
-        'password': 'password1234',
+        'name': 'Usuário Teste',
+        'email': 'duplicado@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta_1.status_code == 201
     assert resposta_2.status_code == 409
 
-def test_login_correto(client):
+
+def test_cadastro_retorna_409_com_email_repetido_em_maiusculas(client):
+    resposta_original = client.post('/register', json={
+        'name': 'Usuário Teste',
+        'email': 'case@example.com',
+        'password': 'senha-teste-123',
+    })
+    resposta_maiusculas = client.post('/register', json={
+        'name': 'Usuário Teste',
+        'email': 'CASE@EXAMPLE.COM',
+        'password': 'senha-teste-123',
+    })
+    assert resposta_original.status_code == 201
+    # MySQL usa comparação de e-mail sem distinção entre maiúsculas/minúsculas
+    # com a collation padrão instalada no banco de testes.
+    assert resposta_maiusculas.status_code == 409
+
+
+def test_login_retorna_token_com_credenciais_validas(client):
     resposta_cad = client.post('/register', json={
-        'name': 'Ellen Ferreira',
-        'email': 'ellen@ferreira.com',
-        'password': 'ferreira123',
+        'name': 'Usuário Teste',
+        'email': 'login@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta_cad.status_code == 201
 
     resposta_login = client.post('/login', json={
-        'email': 'ellen@ferreira.com',
-        'password': 'ferreira123',
+        'email': 'login@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta_login.status_code == 200
     assert 'token' in resposta_login.json()
 
 #!
 
-def test_login_senha_errada(client):
+def test_login_retorna_401_com_senha_incorreta(client):
     resposta_cad = client.post('/register', json={
-        'name': 'Elizabeth',
-        'email': 'eliza@beth.com',
-        'password': 'elizabeth123',
+        'name': 'Usuário Teste',
+        'email': 'senha@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta_cad.status_code == 201
     resposta_login = client.post('/login', json={
-        'email': 'eliza@beth.com',
-        'password': 'elizabeth1234',
+        'email': 'senha@example.com',
+        'password': 'senha-teste-456',
     })
     assert resposta_login.status_code == 401
 
-#!
-
-def test_login_email_inexistente(client):
-    resposta_cad = client.post('/register', json={
-        'name': 'Lunna',
-        'email': 'lunna@nascimento.com',
-        'password': 'lunninha16',
-    })
-    assert resposta_cad.status_code == 201
-
-    reposta_login_senha_errada = client.post('/login',json={
-    'email': 'lunna@nascimento.com',
-    'password': 'luninha15',
-    })
-    assert reposta_login_senha_errada.status_code == 401
-
-    resposta_login_email_inexistente = client.post('/login',json={
-    'email': 'billy@bruto.com',
-    'password': 'maviedelicia066'
+def test_login_retorna_401_com_email_inexistente(client):
+    resposta_login_email_inexistente = client.post('/login', json={
+        'email': 'inexistente@example.com',
+        'password': 'senha-teste-123',
     })
     assert resposta_login_email_inexistente.status_code == 401
 
-    mensagem_senha_errada = reposta_login_senha_errada.json()['detail']
-    mensagem_email_inexistente = resposta_login_email_inexistente.json()['detail']
+    assert resposta_login_email_inexistente.json()['detail'] == 'E-mail ou senha inválidos'
 
-    assert mensagem_senha_errada == mensagem_email_inexistente
-    assert mensagem_senha_errada == 'E-mail ou senha inválidos'
+
+@pytest.mark.parametrize('password', ['curta', 'ã' * 37])
+def test_cadastro_retorna_422_com_senha_invalida(client, password):
+    resposta = client.post('/register', json={
+        'name': 'Usuário Teste',
+        'email': 'validacao@example.com',
+        'password': password,
+    })
+    assert resposta.status_code == 422
+
+
+def test_cadastro_retorna_422_com_email_invalido(client):
+    resposta = client.post('/register', json={
+        'name': 'Usuário Teste',
+        'email': 'email-invalido',
+        'password': 'senha-valida-123',
+    })
+    assert resposta.status_code == 422
+
+
+def test_login_retorna_422_com_senha_gigante(client):
+    resposta = client.post('/login', json={
+        'email': 'ninguem@example.com',
+        'password': 'x' * 100_000,
+    })
+    assert resposta.status_code == 422

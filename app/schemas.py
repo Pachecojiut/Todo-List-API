@@ -16,6 +16,11 @@ class UserRegister(BaseModel):
     email: EmailStr = Field(min_length=1, max_length=255)
     password: str = Field(min_length=8, max_length=72)
 
+    @field_validator('password')
+    @classmethod
+    def validar_senha(cls, valor: str) -> str:
+        return _senha_cabe_no_bcrypt(valor)
+
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=72)
@@ -31,8 +36,8 @@ class TokenResponse(BaseModel):
 #! criando os moldes de dados
 
 class TodoCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=255)
-    description: str | None = None
+    title: TextoCurto
+    description: str | None = Field(default=None, max_length=5000)
     status: Literal['todo', 'in_progress', 'done'] = 'todo'
 
 class TodoResponse(BaseModel):

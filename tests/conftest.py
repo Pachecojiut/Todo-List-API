@@ -31,7 +31,7 @@ def limpar_banco():
 
 @pytest.fixture
 def auth_headers(user_factory):
-    return user_factory('ellen@ferreira.com', 'Ellen Ferreira')
+    return user_factory('usuario@example.com', 'Usuário Teste')
 
 #?a fixture user_factory cria uma função reutilizável; essa função cadastra usuários e devolve seus cabeçalhos de autenticação.
 @pytest.fixture

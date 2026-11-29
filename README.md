@@ -1,7 +1,6 @@
 # Todo List API
 
-API RESTful para gerenciar listas de tarefas, com cadastro, login e autenticação por token. Cada usuário enxerga e altera **apenas as próprias tarefas**.
-Focado em autenticação, modelagem de banco de dados, design de API REST e segurança.
+Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as próprias tarefas. Criação de APIs e autenticação com JWT.
 
 ---
 
@@ -18,6 +17,7 @@ Focado em autenticação, modelagem de banco de dados, design de API REST e segu
 - [Tecnologias](#tecnologias)
 - [Decisões técnicas](#decisões-técnicas)
 - [Instalação e execução](#como-rodar)
+- [Testes](#testes)
 - [Exemplos](#exemplos)
 - [Códigos de resposta](#códigos-de-resposta)
 - [Estrutura do projeto](#estrutura-do-projeto)
@@ -57,15 +57,14 @@ Authorization: Bearer SEU_TOKEN_JWT
 
 # Segurança
 
-- **Senhas** guardadas apenas como hash bcrypt, com salt. O limite de 72 bytes do bcrypt é validado antes do hash, no cadastro e no login, para que senhas longas ou com acentos nunca causem erro interno
-- **Tokens JWT** assinados (HS256) e com expiração de 30 minutos. Tokens sem `exp` ou `sub`, ou com `sub` inválido, são rejeitados com 401
-- **Chave JWT obrigatória**: sem valor padrão. A aplicação não inicia se a `SECRET_KEY` estiver ausente ou tiver menos de 32 caracteres
-- **Segredos** (senha do banco e chave do JWT) em variáveis de ambiente, fora do repositório
-- **Valores sempre parametrizados** nas consultas SQL, contra SQL injection. As únicas partes dinâmicas da query (ordenação) vêm de listas fixas de valores permitidos, nunca direto do cliente
-- **E-mail único garantido pelo banco** (`UNIQUE`): cadastros simultâneos com o mesmo e-mail resultam em 409, sem erro interno
-- **Autorização por dono**: cada usuário só acessa as próprias tarefas
-- **Validação de entrada** com Pydantic, com limites de tamanho compatíveis com o banco e rejeição de textos só com espaços
-- **Mensagem única no login**: não revela se o e-mail existe
+- As senhas são salvas com bcrypt, não em texto puro. O sistema também verifica o limite de tamanho aceito pelo bcrypt.
+- Os tokens JWT expiram em 30 minutos. Tokens inválidos ou expirados recebem `401`.
+- A chave JWT fica na variável `SECRET_KEY`. Ela precisa ter pelo menos 32 caracteres.
+- As configurações do banco ficam no `.env`. Esse arquivo não deve ser enviado para o GitHub.
+- As consultas usam parâmetros para evitar SQL injection. A ordenação só aceita os campos disponíveis na API.
+- Cada usuário só pode ver e alterar suas próprias tarefas.
+- Os dados enviados são validados. Por exemplo, e-mails precisam ter formato válido e o título da tarefa não pode ficar em branco.
+- No login, a mensagem é a mesma para e-mail não cadastrado e senha incorreta.
 ---
 
 ![Tabela users com password_hash](docs/imagens/database-users.png)
@@ -73,21 +72,20 @@ Authorization: Bearer SEU_TOKEN_JWT
 ---
 # Tecnologias
 
-- Python 3
+- Python 
 - FastAPI
-- MySQL (acesso com PyMySQL e SQL puro, sem ORM)
+- MySQL (SQL puro, sem ORM)
 - JWT (PyJWT) para autenticação
 - bcrypt para hash de senhas
 - Pydantic para validação de dados
 
 # Decisões técnicas
 
-- Utilização de SQL puro para aprofundar o entendimento
-  sobre consultas e interação com bancos relacionais.
-- Separação da lógica de autenticação e autorização.
-- Utilização de JWT para autenticação stateless.
-- Implementação de paginação para evitar retornos excessivos.
-- Validação de parâmetros de ordenação para evitar SQL Injection.
+- Usei SQL direto para praticar consultas no MySQL.
+- Separei as rotas de usuários das rotas de tarefas.
+- Usei JWT para proteger as rotas de tarefas.
+- A listagem tem paginação, filtro por status e ordenação.
+- O e-mail tem uma restrição `UNIQUE` no banco para evitar cadastros duplicados.
 
 ## Como rodar
 
@@ -139,6 +137,59 @@ uvicorn app.main:app --reload
 ```
 
 A API fica em `http://127.0.0.1:8000`, e a documentação interativa em `http://127.0.0.1:8000/docs`.
+
+## Testes
+
+Os testes usam um banco separado chamado `todo_test`, para não mexer no banco usado pela API. Crie o banco e as tabelas no MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS todo_test;
+USE todo_test;
+
+CREATE TABLE users (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE todos (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    status ENUM('todo', 'in_progress', 'done') NOT NULL DEFAULT 'todo',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+```
+
+No `.env`, coloque seus dados de conexão e use `todo_test` como banco:
+
+```env
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=sua_senha_do_mysql
+DB_NAME=todo_test
+SECRET_KEY=uma_chave_local_com_pelo_menos_32_caracteres
+```
+
+Antes de cada teste, a fixture confere que está conectada ao banco `todo_test` e limpa os dados de teste. Instale as dependências e rode os testes:
+
+```bash
+pip install -r requirements.txt
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+Para gerar o relatório de cobertura da aplicação:
+
+```bash
+python -m pytest --cov=app
+```
 
 
 ### Exemplos

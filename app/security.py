@@ -32,7 +32,7 @@ def decode_token(token: int) -> None:
         payload = jwt.decode(token, SECRET_KEY, algorithms=['HS256'], options={'require': ['exp', 'sub']},
         )
         return int(payload['sub'])
-    except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
+    except (jwt.ExpiredSignatureError, jwt.InvalidTokenError, ValueError):
         return None
 
 
