@@ -1,9 +1,4 @@
-from fastapi.testclient import TestClient
-from app.main import app
-
-client = TestClient(app)
-
-def test_cadastro_com_sucesso():
+def test_cadastro_com_sucesso(client):
     resposta = client.post('/register', json={
         'name': 'John Doe',
         'email': 'john@doe.com',
@@ -14,7 +9,7 @@ def test_cadastro_com_sucesso():
 
 #!
 
-def test_email_repetido():
+def test_email_repetido(client):
     resposta_1 = client.post('/register', json={
         'name': 'Maria Luiza',
         'email': 'Luiza@Maria.com',
@@ -28,7 +23,7 @@ def test_email_repetido():
     assert resposta_1.status_code == 201
     assert resposta_2.status_code == 409
 
-def test_login_correto():
+def test_login_correto(client):
     resposta_cad = client.post('/register', json={
         'name': 'Ellen Ferreira',
         'email': 'ellen@ferreira.com',
@@ -45,7 +40,7 @@ def test_login_correto():
 
 #!
 
-def test_login_senha_errada():
+def test_login_senha_errada(client):
     resposta_cad = client.post('/register', json={
         'name': 'Elizabeth',
         'email': 'eliza@beth.com',
@@ -60,7 +55,7 @@ def test_login_senha_errada():
 
 #!
 
-def test_login_email_inexistente():
+def test_login_email_inexistente(client):
     resposta_cad = client.post('/register', json={
         'name': 'Lunna',
         'email': 'lunna@nascimento.com',

@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 from app.database import get_connection
 from app.main import app
 
-client = TestClient(app)
+@pytest.fixture
+def client():
+    return TestClient(app)
 
 @pytest.fixture(autouse=True)
 def limpar_banco():
@@ -28,7 +30,7 @@ def limpar_banco():
         connection.close()
 
 @pytest.fixture
-def auth_headers():
+def auth_headers(client):
     resposta = client.post('/register', json={
         'name': 'Ellen Ferreira',
         'email': 'ellen@ferreira.com',
