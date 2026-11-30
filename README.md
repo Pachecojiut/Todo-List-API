@@ -16,12 +16,13 @@ Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as própr
 - [Segurança](#segurança)
 - [Tecnologias](#tecnologias)
 - [Decisões técnicas](#decisões-técnicas)
-- [Instalação e execução](#como-rodar)
+- [Como usar com Docker](#como-usar-com-docker)
 - [Testes](#testes)
 - [Exemplos](#exemplos)
 - [Códigos de resposta](#códigos-de-resposta)
 - [Estrutura do projeto](#estrutura-do-projeto)
 - [Autor](#autor)
+
 
 # Funcionalidades
 
@@ -31,6 +32,38 @@ Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as própr
 - Autorização: só o dono da tarefa pode editá-la ou apagá-la
 - Paginação, filtro por status e ordenação na listagem
 - Validação de dados e tratamento de erros
+
+
+# Como usar com Docker
+Pré-requisito: Docker Desktop instalado e em execução.
+
+1. Crie o arquivo `.env` na raiz do projeto, copiando o `.env.example`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+2. No `.env`, defina `DB_NAME`, `DB_PASSWORD` e `SECRET_KEY`. A chave secreta deve ter pelo menos 32 caracteres. Gere uma chave segura com:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+O Compose usa `DB_PASSWORD` e `DB_NAME` para configurar o MySQL e a conexão da API. Ele configura o endereço do banco como `db` dentro da rede Docker. Não compartilhe nem faça commit do `.env`.
+
+3. Construa e inicie a API e o MySQL:
+
+```powershell
+docker compose up --build
+```
+
+A documentação interativa fica em <http://127.0.0.1:8000/docs>. Para parar os serviços, pressione `Ctrl+C` e execute:
+
+```powershell
+docker compose down
+```
+
+Os dados do MySQL ficam no volume Docker `mysql_data` e permanecem após `docker compose down`. Não use `docker compose down -v` se quiser preservar os dados. O script `database/schema.sql` é aplicado automaticamente quando o volume do banco é criado pela primeira vez.
 
 # Endpoints
 
@@ -86,57 +119,6 @@ Authorization: Bearer SEU_TOKEN_JWT
 - Usei JWT para proteger as rotas de tarefas.
 - A listagem tem paginação, filtro por status e ordenação.
 - O e-mail tem uma restrição `UNIQUE` no banco para evitar cadastros duplicados.
-
-## Como rodar
-
-### Pré-requisitos
-
-- Python 3.10 ou superior
-- MySQL instalado e rodando
-
-
-1. Clone o repositório e entre na pasta:
-
-```bash
-git clone https://github.com/Pachecojiut/Todo-List-API.git
-cd Todo-List-API
-```
-
-2. Crie e ative o ambiente virtual:
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate      # Windows
-source .venv/bin/activate   # Linux/Mac
-```
-
-3. Instale as dependências:
-
-```bash
-pip install -r requirements.txt
-```
-
-4. Crie o banco e as tabelas executando o arquivo `database/schema.sql` no MySQL.
-
-5. Copie o `.env.example` para `.env` e preencha com os seus dados:
-
-```bash
-cp .env.example .env
-```
-
-Para gerar uma `SECRET_KEY` segura:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"
-```
-
-6. Inicie o servidor:
-
-```bash
-uvicorn app.main:app --reload
-```
-
-A API fica em `http://127.0.0.1:8000`, e a documentação interativa em `http://127.0.0.1:8000/docs`.
 
 ## Testes
 
