@@ -1,6 +1,6 @@
 # Todo List API
 
-Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as próprias tarefas. Criação de APIs e autenticação com JWT.
+Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as próprias tarefas. O projeto é focado em autenticação, modelagem de banco de dados, design de API REST e segurança.
 
 ---
 
@@ -10,20 +10,17 @@ Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as própr
 
 # Índice
 
-- [Sobre o projeto](#todo-list-api)
 - [Funcionalidades](#funcionalidades)
-- [Endpoints](#endpoints)
-- [Segurança](#segurança)
 - [Tecnologias](#tecnologias)
-- [Decisões técnicas](#decisões-técnicas)
 - [Como usar com Docker](#como-usar-com-docker)
 - [Testes](#testes)
+- [Endpoints](#endpoints)
 - [Exemplos](#exemplos)
 - [Códigos de resposta](#códigos-de-resposta)
-- [Estrutura do projeto](#estrutura-do-projeto)
+- [Segurança](#segurança)
+- [Decisões técnicas](#decisões-técnicas)
+- [Estrutura](#estrutura-do-projeto)
 - [Autor](#autor)
-
-
 # Funcionalidades
 
 - Cadastro e login de usuários, com retorno de token JWT
@@ -33,6 +30,17 @@ Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as própr
 - Paginação, filtro por status e ordenação na listagem
 - Validação de dados e tratamento de erros
 
+
+# Tecnologias
+
+- Docker
+- pytest 
+- Python
+- FastAPI
+- MySQL (SQL puro, sem ORM)
+- JWT (PyJWT) para autenticação
+- bcrypt para hash de senhas
+- Pydantic para validação de dados
 
 # Como usar com Docker
 Pré-requisito: Docker Desktop instalado e em execução.
@@ -65,62 +73,15 @@ docker compose down
 
 Os dados do MySQL ficam no volume Docker `mysql_data` e permanecem após `docker compose down`. Não use `docker compose down -v` se quiser preservar os dados. O script `database/schema.sql` é aplicado automaticamente quando o volume do banco é criado pela primeira vez.
 
-# Endpoints
+# Testes
+A suíte tem 52 testes que cobrem:
 
-| Método | Rota | Descrição | Autenticação |
-|---|---|---|---|
-| POST | `/register` | Cria um usuário e devolve um token | Não |
-| POST | `/login` | Autentica e devolve um token | Não |
-| POST | `/todos` | Cria uma tarefa | Sim |
-| GET | `/todos` | Lista as tarefas do usuário | Sim |
-| PUT | `/todos/{id}` | Atualiza uma tarefa | Sim (só o dono) |
-| DELETE | `/todos/{id}` | Apaga uma tarefa | Sim (só o dono) |
+- cadastro e login (sucesso, e-mail repetido, senha errada, e-mail inexistente)
+- criação e listagem de tarefas
+- autorização por dono (403) e tarefa inexistente (404)
+- tokens inválidos em todas as rotas protegidas (adulterado, assinatura errada, expirado, sem `sub`, `sub` inválido)
 
-As rotas protegidas exigem o cabeçalho:
-
-```
-Authorization: Bearer <token>
-```
-**Usando o token nas rotas protegidas**
-
-```
-GET /todos
-Authorization: Bearer SEU_TOKEN_JWT
-```
-
-# Segurança
-
-- As senhas são salvas com bcrypt, não em texto puro. O sistema também verifica o limite de tamanho aceito pelo bcrypt.
-- Os tokens JWT expiram em 30 minutos. Tokens inválidos ou expirados recebem `401`.
-- A chave JWT fica na variável `SECRET_KEY`. Ela precisa ter pelo menos 32 caracteres.
-- As configurações do banco ficam no `.env`. Esse arquivo não deve ser enviado para o GitHub.
-- As consultas usam parâmetros para evitar SQL injection. A ordenação só aceita os campos disponíveis na API.
-- Cada usuário só pode ver e alterar suas próprias tarefas.
-- Os dados enviados são validados. Por exemplo, e-mails precisam ter formato válido e o título da tarefa não pode ficar em branco.
-- No login, a mensagem é a mesma para e-mail não cadastrado e senha incorreta.
----
-
-![Tabela users com password_hash](docs/imagens/database-users.png)
-
----
-# Tecnologias
-
-- Python 
-- FastAPI
-- MySQL (SQL puro, sem ORM)
-- JWT (PyJWT) para autenticação
-- bcrypt para hash de senhas
-- Pydantic para validação de dados
-
-# Decisões técnicas
-
-- Usei SQL direto para praticar consultas no MySQL.
-- Separei as rotas de usuários das rotas de tarefas.
-- Usei JWT para proteger as rotas de tarefas.
-- A listagem tem paginação, filtro por status e ordenação.
-- O e-mail tem uma restrição `UNIQUE` no banco para evitar cadastros duplicados.
-
-## Testes
+Pré-requisitos: Python 3.10 ou superior, um ambiente virtual e um MySQL local na porta 3306.
 
 Os testes usam um banco separado chamado `todo_test`, para não mexer no banco usado pela API. Crie o banco e as tabelas no MySQL:
 
@@ -148,18 +109,15 @@ CREATE TABLE todos (
 );
 ```
 
-No `.env`, coloque seus dados de conexão e use `todo_test` como banco:
-
-```env
+No `.env`, coloque apenas os dados de conexão. O `conftest.py` já define o banco `todo_test` e uma chave JWT própria para os testes:
+```
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=sua_senha_do_mysql
-DB_NAME=todo_test
-SECRET_KEY=uma_chave_local_com_pelo_menos_32_caracteres
 ```
 
-Antes de cada teste, a fixture confere que está conectada ao banco `todo_test` e limpa os dados de teste. Instale as dependências e rode os testes:
+O `conftest.py` define automaticamente o banco de teste (`todo_test`) e a chave JWT dos testes. Antes de cada teste, a fixture confere que está conectada ao banco `todo_test` e limpa os dados de teste. Crie e ative um ambiente virtual, instale as dependências e rode os testes:
 
 ```bash
 pip install -r requirements.txt
@@ -173,6 +131,29 @@ Para gerar o relatório de cobertura da aplicação:
 python -m pytest --cov=app
 ```
 
+
+# Endpoints
+
+| Método | Rota | Descrição | Autenticação |
+|---|---|---|---|
+| POST | `/register` | Cria um usuário e devolve um token | Não |
+| POST | `/login` | Autentica e devolve um token | Não |
+| POST | `/todos` | Cria uma tarefa | Sim |
+| GET | `/todos` | Lista as tarefas do usuário | Sim |
+| PUT | `/todos/{id}` | Atualiza uma tarefa | Sim (só o dono) |
+| DELETE | `/todos/{id}` | Apaga uma tarefa | Sim (só o dono) |
+
+As rotas protegidas exigem o cabeçalho:
+
+```
+Authorization: Bearer <token>
+```
+**Usando o token nas rotas protegidas**
+
+```
+GET /todos
+Authorization: Bearer SEU_TOKEN_JWT
+```
 
 ### Exemplos
 
@@ -258,6 +239,29 @@ Resposta:
 | 422 | dados inválidos |
 
 
+# Segurança
+
+- As senhas são salvas com bcrypt, não em texto puro. O sistema também verifica o limite de tamanho aceito pelo bcrypt.
+- Os tokens JWT expiram em 30 minutos. Tokens inválidos ou expirados recebem `401`.
+- A chave JWT fica na variável `SECRET_KEY`. Ela precisa ter pelo menos 32 caracteres.
+- As configurações do banco ficam no `.env`. Esse arquivo não deve ser enviado para o GitHub.
+- As consultas usam parâmetros para evitar SQL injection. A ordenação só aceita os campos disponíveis na API.
+- Cada usuário só pode ver e alterar suas próprias tarefas.
+- Os dados enviados são validados. Por exemplo, e-mails precisam ter formato válido e o título da tarefa não pode ficar em branco.
+- No login, a mensagem é a mesma para e-mail não cadastrado e senha incorreta.
+---
+
+![Tabela users com password_hash](docs/imagens/database-users.png)
+
+---
+# Decisões técnicas
+
+- Usei SQL direto para praticar consultas no MySQL.
+- Separei as rotas de usuários das rotas de tarefas.
+- Usei JWT para proteger as rotas de tarefas.
+- A listagem tem paginação, filtro por status e ordenação.
+- O e-mail tem uma restrição `UNIQUE` no banco para evitar cadastros duplicados.
+
 ## Estrutura do projeto
 
 ```
@@ -273,8 +277,18 @@ Todo-List-API/
 │       └── todos.py       # CRUD de tarefas
 ├── database/
 │   └── schema.sql         # criação do banco e das tabelas
+├── tests/
+│   ├── conftest.py        # fixtures: client, user_factory, limpeza do banco
+│   ├── test_auth.py       # cadastro e login
+│   ├── test_todos.py      # CRUD, autorização e tokens inválidos
+│   └── test_smoke.py      # a API sobe e a documentação abre
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
 ├── .env.example
+├── pytest.ini
 ├── requirements.txt
+├── requirements-dev.txt
 └── README.md
 ```
 
