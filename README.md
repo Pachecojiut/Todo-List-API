@@ -1,5 +1,7 @@
 # Todo List API
 
+![Testes](https://github.com/Pachecojiut/Todo-List-API/actions/workflows/testes.yml/badge.svg)
+
 Uma API de tarefas feita com FastAPI e MySQL. Cada usuário vê apenas as próprias tarefas. O projeto é focado em autenticação, modelagem de banco de dados, design de API REST e segurança.
 
 ---
