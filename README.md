@@ -83,30 +83,12 @@ A suíte tem 52 testes que cobrem:
 
 Pré-requisitos: Python 3.10 ou superior, um ambiente virtual e um MySQL local na porta 3306.
 
-Os testes usam um banco separado chamado `todo_test`, para não mexer no banco usado pela API. Crie o banco e as tabelas no MySQL:
-
+Os testes usam um banco separado chamado `todo_test`, para não mexer no banco usado pela API,
+Crie o banco de teste e aplique o schema. No cliente `mysql`, a partir da raiz do projeto:
 ```sql
 CREATE DATABASE IF NOT EXISTS todo_test;
 USE todo_test;
-
-CREATE TABLE users (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE todos (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT NOT NULL,
-    title VARCHAR(255) NOT NULL,
-    description TEXT,
-    status ENUM('todo', 'in_progress', 'done') NOT NULL DEFAULT 'todo',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-);
+SOURCE database/schema.sql;
 ```
 
 No `.env`, coloque apenas os dados de conexão. O `conftest.py` já define o banco `todo_test` e uma chave JWT própria para os testes:
